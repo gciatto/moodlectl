@@ -6,9 +6,11 @@ from moodlectl import cli
 
 class FakeMoodle:
     seen: list = []
+    timeouts: list = []
 
-    def __init__(self, _settings, *, headless):
+    def __init__(self, _settings, *, headless, timeout_ms=25000):
         FakeMoodle.seen.append(headless)
+        FakeMoodle.timeouts.append(timeout_ms)
 
     def __enter__(self):
         return self
@@ -42,6 +44,32 @@ def test_headless_default_depends_on_command(tmp_path, monkeypatch, args, env, h
     result = CliRunner().invoke(cli.app, args, env=env)
     assert result.exit_code == 0, result.output
     assert FakeMoodle.seen == [headless]
+
+
+@pytest.mark.parametrize(
+    "args, env, timeout_ms",
+    [
+        (["forums", "list", "--course", "1"], {}, 25000),
+        (["--timeout", "120", "forums", "list", "--course", "1"], {}, 120000),
+        (["--timeout", "0", "forums", "list", "--course", "1"], {}, 0),
+        (["forums", "list", "--course", "1"], {"MOODLE_TIMEOUT": "2.5"}, 2500),
+    ],
+)
+def test_timeout_reaches_the_browser(tmp_path, monkeypatch, args, env, timeout_ms):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("MOODLE_TIMEOUT", raising=False)
+    monkeypatch.setattr(cli, "BrowserMoodle", FakeMoodle)
+    FakeMoodle.timeouts = []
+    result = CliRunner().invoke(cli.app, args, env=env)
+    assert result.exit_code == 0, result.output
+    assert FakeMoodle.timeouts == [timeout_ms]
+
+
+def test_negative_timeout_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setattr(cli, "BrowserMoodle", FakeMoodle)
+    result = CliRunner().invoke(cli.app, ["--timeout", "-1", "forums", "list", "--course", "1"])
+    assert result.exit_code != 0
 
 
 def test_sorted_defaults_and_errors():

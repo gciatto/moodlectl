@@ -72,11 +72,19 @@ def global_options(
     no_cache: bool = typer.Option(
         False, "--no-cache", envvar="MOODLE_NO_CACHE", help="Ignore cached pages (still refreshes)"
     ),
+    timeout: float = typer.Option(
+        25,
+        "--timeout",
+        envvar="MOODLE_TIMEOUT",
+        min=0,
+        help="Seconds a browser page may take to load (0: no limit)",
+    ),
 ):
     ctx.obj = Settings.load(profile, site)
     ctx.obj.browser = browser
     ctx.obj.headless = headless
     ctx.obj.cache_ttl = 0 if no_cache else cache_ttl
+    ctx.obj.timeout = timeout
 
 
 def _settings(ctx: typer.Context) -> Settings:
@@ -94,7 +102,11 @@ def _cid(ctx: typer.Context, provided: int | None) -> int:
 def browser(ctx: typer.Context, *, headless: bool = True):
     """Browser session; `headless` is the default when neither flag nor env var is set."""
     chosen = _settings(ctx).headless
-    with BrowserMoodle(_settings(ctx), headless=headless if chosen is None else chosen) as moodle:
+    with BrowserMoodle(
+        _settings(ctx),
+        headless=headless if chosen is None else chosen,
+        timeout_ms=round(_settings(ctx).timeout * 1000),
+    ) as moodle:
         yield moodle
 
 

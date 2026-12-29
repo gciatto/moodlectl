@@ -36,6 +36,7 @@ class Settings:
     browser: str = "auto"  # not persisted; see browser.auto_browsers()
     headless: bool | None = None  # not persisted; None: headed `login`, headless otherwise
     cache_ttl: float = 3600  # not persisted; seconds, <= 0 skips cached pages
+    timeout: float = 25  # not persisted; seconds a browser page may take, 0: no limit
 
     @property
     def path(self) -> Path:

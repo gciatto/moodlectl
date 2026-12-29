@@ -98,6 +98,11 @@ form. `MOODLE_HEADLESS=1` makes `login` headless too.
 The default, `auto`, tries Edge on Windows and Firefox on Linux, then `chromium`,
 then `chrome`; on macOS it tries `chrome`, then `chromium`. WebKit is not used by
 default: it rejects the Shibboleth session cookie, so Unibo SSO login loops.
+
+`--timeout` (or `MOODLE_TIMEOUT`), also before the subcommand, sets how many seconds a
+browser page may take to load: 25 by default, `0` for no limit. Raise it when Moodle is
+slow and a command stops with `TimeoutError: ... Timeout 25000ms exceeded`, e.g. on a
+large course page: `moodlectl --timeout 300 resources update-file ...`.
 Playwright cannot drive the installed Safari or Firefox apps, only its own
 builds. Each engine keeps its own login session, so log in again after switching
 between engines (Chromium, Chrome and Edge share one).
